@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Участники{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">Люди с общими интересами</p><h1>Участники платформы</h1><p class="lead">Знакомьтесь с разработчиками, дизайнерами и другими специалистами.</p></div></section>
+
+{% if all_skills %}
+<section class="filter-panel" aria-label="Фильтр по навыкам">
+  <div class="filter-title"><span>Фильтр по навыкам</span>{% if active_skill %}<a class="reset-link" href="{% url 'user-list' %}">Сбросить</a>{% endif %}</div>
+  <div class="tag-list filter-tags">{% for skill in all_skills %}<a class="filter-tag {% if active_skill == skill.name %}is-active{% endif %}" href="?skill={{ skill.name|urlencode }}">{{ skill.name }}</a>{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if request.user.is_authenticated %}
+<section class="filter-panel filter-panel-secondary" aria-label="Фильтр участников">
+  <div class="filter-title"><span>Показать участников</span></div>
+  <div class="tag-list filter-tags">
+    {% for value, label in user_filters.items %}<a class="filter-tag {% if active_filter == value %}is-active{% endif %}" href="?filter={{ value|urlencode }}">{{ label }}</a>{% endfor %}
+    {% if active_filter %}<a class="reset-link" href="{% url 'user-list' %}">Сбросить</a>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if participants %}
+  <div class="card-grid user-grid">{% for participant in participants %}{% include "users/_card.html" %}{% endfor %}</div>
+  {% include "includes/pagination.html" %}
+{% else %}
+  <div class="empty-state"><div class="empty-icon">◎</div><h2>Участников не найдено</h2><p>Попробуйте изменить параметры фильтра.</p></div>
+{% endif %}
+{% endblock %}

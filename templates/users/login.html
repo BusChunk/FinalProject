@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="auth-page"><section class="auth-card panel"><div class="auth-heading"><p class="eyebrow">С возвращением</p><h1>Вход в TeamFinder</h1><p>Используйте email и пароль от вашего аккаунта.</p></div><form method="post" class="form-panel">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="form-field {% if field.errors %}has-error{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}<button class="button button-primary button-full" type="submit">Войти</button></form><p class="auth-switch">Ещё нет аккаунта? <a href="{% url 'user-register' %}">Зарегистрироваться</a></p></section></div>
+{% endblock %}

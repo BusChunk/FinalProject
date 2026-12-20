@@ -1,0 +1,17 @@
+<article class="project-card">
+  <div class="card-topline">
+    <a class="author-link" href="{% url 'user-detail' project.owner.pk %}">
+      {% if project.owner.avatar %}<img class="avatar avatar-small" src="{{ project.owner.avatar.url }}" alt="Аватар {{ project.owner.get_full_name }}">{% else %}<span class="avatar avatar-small avatar-fallback">{{ project.owner.name|first }}</span>{% endif %}
+      <span>{{ project.owner.surname }} {{ project.owner.name }}</span>
+    </a>
+    {% if request.user.is_authenticated %}
+      <button type="button" class="icon-button favorite-button {% if project.is_favorited %}is-active{% endif %}" data-favorite-url="{% url 'project-toggle-favorite' project.pk %}" data-favorited="{{ project.is_favorited|yesno:'true,false,false' }}" aria-label="Добавить в избранное" title="Добавить в избранное">♥</button>
+    {% endif %}
+  </div>
+  <h2 class="card-title"><a href="{% url 'project-detail' project.pk %}">{{ project.name }}</a></h2>
+  <p class="card-description">{{ project.description|truncatewords:32|default:"Описание скоро появится" }}</p>
+  <div class="card-footer">
+    <time datetime="{{ project.created_at|date:'c' }}">{{ project.created_at|date:"d.m.Y" }}</time>
+    <span class="status status-{{ project.status }}">{{ project.status_label }}</span>
+  </div>
+</article>

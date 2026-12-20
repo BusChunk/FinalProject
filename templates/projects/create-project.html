@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Редактирование проекта{% else %}Создание проекта{% endif %}{% endblock %}
+{% block content %}
+<div class="narrow-page">
+  <a class="back-link" href="{% if is_edit %}{% url 'project-detail' project.pk %}{% else %}{% url 'project-list' %}{% endif %}">← Назад</a>
+  <section class="page-heading"><div><p class="eyebrow">{% if is_edit %}Обновите информацию{% else %}Предложите идею{% endif %}</p><h1>{% if is_edit %}Редактирование проекта{% else %}Создание проекта{% endif %}</h1></div></section>
+  <form method="post" class="panel form-panel">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-field {% if field.errors %}has-error{% endif %}">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.help_text %}<div class="help-text">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <div class="form-actions"><button class="button button-primary" type="submit">{% if is_edit %}Сохранить изменения{% else %}Опубликовать{% endif %}</button>{% if is_edit %}<a class="button button-ghost" href="{% url 'project-detail' project.pk %}">Отмена</a>{% endif %}</div>
+  </form>
+</div>
+{% endblock %}

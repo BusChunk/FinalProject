@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Проекты{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">Идеи, которым нужна команда</p><h1>Актуальные проекты</h1><p class="lead">Найдите pet-проект по душе и станьте частью команды.</p></div>
+  {% if request.user.is_authenticated %}<a class="button button-primary" href="{% url 'project-create' %}">+ Создать проект</a>{% endif %}
+</section>
+
+{% if all_skills %}
+<section class="filter-panel" aria-label="Фильтр по необходимым навыкам">
+  <div class="filter-title"><span>Фильтр по необходимым навыкам</span>{% if active_skill %}<a class="reset-link" href="{% url 'project-list' %}">Сбросить</a>{% endif %}</div>
+  <div class="tag-list filter-tags">
+    {% for skill in all_skills %}<a class="filter-tag {% if active_skill == skill.name %}is-active{% endif %}" href="?skill={{ skill.name|urlencode }}">{{ skill.name }}</a>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if projects %}
+  <div class="card-grid">
+    {% for project in projects %}{% include "projects/_card.html" %}{% endfor %}
+  </div>
+  {% include "includes/pagination.html" %}
+{% else %}
+  <div class="empty-state"><div class="empty-icon">✦</div><h2>{% if active_skill %}Проектов с этим навыком пока нет{% else %}Пока нет проектов{% endif %}</h2><p>{% if active_skill %}Попробуйте выбрать другой тег или сбросить фильтр.{% else %}Станьте первым, кто предложит идею для совместной работы.{% endif %}</p>{% if request.user.is_authenticated and not active_skill %}<a class="button button-primary" href="{% url 'project-create' %}">Создать проект</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+<article class="user-card">
+  <a class="user-card-main" href="{% url 'user-detail' participant.pk %}">
+    {% if participant.avatar %}<img class="avatar avatar-large" src="{{ participant.avatar.url }}" alt="Аватар {{ participant.get_full_name }}">{% else %}<span class="avatar avatar-large avatar-fallback">{{ participant.name|first }}</span>{% endif %}
+    <h2>{{ participant.surname }} {{ participant.name }}</h2>
+  </a>
+  {% if participant.skills.all %}<div class="tag-list user-card-skills">{% for skill in participant.skills.all|slice:":3" %}<span class="skill-tag">{{ skill.name }}</span>{% endfor %}</div>{% endif %}
+  <a class="button button-ghost button-full" href="{% url 'user-detail' participant.pk %}#contacts">Посмотреть контакты</a>
+</article>

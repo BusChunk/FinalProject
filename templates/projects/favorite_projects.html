@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Избранное{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">Ваша подборка</p><h1>Избранные проекты</h1><p class="lead">Проекты, которые вы сохранили для себя.</p></div><a class="button button-ghost" href="{% url 'project-list' %}">Все проекты</a></section>
+{% if projects %}
+  <div class="card-grid">{% for project in projects %}{% include "projects/_card.html" %}{% endfor %}</div>
+  {% include "includes/pagination.html" %}
+{% else %}
+  <div class="empty-state"><div class="empty-icon">♥</div><h2>В избранном пока пусто</h2><p>Нажмите на сердечко на карточке проекта, чтобы сохранить его здесь.</p><a class="button button-primary" href="{% url 'project-list' %}">Смотреть проекты</a></div>
+{% endif %}
+{% endblock %}
