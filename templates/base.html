@@ -1,0 +1,65 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}TeamFinder{% endblock %} · TeamFinder</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'home' %}" aria-label="TeamFinder — на главную">
+        <span class="brand-mark">T</span><span>Team<span class="brand-accent">Finder</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a href="{% url 'project-list' %}">Проекты</a>
+        <a href="{% url 'user-list' %}">Участники</a>
+        {% if request.user.is_authenticated %}
+          <a href="{% url 'project-favorites' %}">Избранное</a>
+        {% endif %}
+      </nav>
+      <div class="header-actions">
+        {% if request.user.is_authenticated %}
+          <a class="button button-small button-primary" href="{% url 'project-create' %}">+ Создать проект</a>
+          <details class="user-menu">
+            <summary>
+              {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="" class="avatar avatar-tiny">{% else %}<span class="avatar avatar-tiny avatar-fallback">{{ request.user.name|first }}</span>{% endif %}
+              <span>{{ request.user.name }}</span><span class="chevron">⌄</span>
+            </summary>
+            <div class="user-menu-dropdown">
+              <a href="{% url 'user-detail' request.user.pk %}">Мой профиль</a>
+              <a href="{% url 'profile-edit' %}">Редактировать профиль</a>
+              <a href="{% url 'user-change-password' %}">Сменить пароль</a>
+              {% if request.user.is_staff %}<a href="{% url 'admin:index' %}">Администрирование</a>{% endif %}
+              <a href="{% url 'user-logout' %}">Выйти</a>
+            </div>
+          </details>
+        {% else %}
+          <a class="button button-small button-ghost" href="{% url 'user-login' %}">Войти</a>
+          <a class="button button-small button-primary" href="{% url 'user-register' %}">Регистрация</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="container messages" aria-live="polite">
+      {% for message in messages %}<div class="message message-{{ message.tags }}">{{ message }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="container main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner"><span>TeamFinder</span><span>Найдите команду для своей идеи</span></div>
+  </footer>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

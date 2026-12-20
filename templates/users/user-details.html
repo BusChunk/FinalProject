@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ profile.get_full_name }}{% endblock %}
+{% block content %}
+<div class="profile-page">
+  <section class="profile-hero panel">
+    <div class="profile-avatar-wrap">{% if profile.avatar %}<img class="avatar avatar-profile" src="{{ profile.avatar.url }}" alt="Аватар {{ profile.get_full_name }}">{% else %}<span class="avatar avatar-profile avatar-fallback">{{ profile.name|first }}</span>{% endif %}</div>
+    <div class="profile-heading"><p class="eyebrow">Участник TeamFinder</p><h1>{{ profile.surname }} {{ profile.name }}</h1>{% if profile.about %}<p class="profile-about">{{ profile.about }}</p>{% endif %}<div class="profile-actions">{% if can_edit %}<a class="button button-primary" href="{% url 'user-edit' profile.pk %}">Редактировать профиль</a><a class="button button-primary" href="{% url 'project-create' %}">+ Добавить проект</a>{% endif %}<button type="button" class="button button-ghost share-button" data-share-url="{{ request.scheme }}://{{ request.get_host }}{% url 'user-detail' profile.pk %}">Поделиться профилем</button></div></div>
+  </section>
+
+  <div class="profile-layout">
+    <div class="profile-main">
+      <section class="panel skills-panel" data-skill-manager data-kind="user" data-owner-id="{{ profile.pk }}" data-add-url="{% url 'user-skill-add' profile.pk %}" data-search-url="{% url 'user-skills' %}" data-remove-url-base="{% url 'user-skill-remove' profile.pk 0 %}" data-can-manage="{{ can_edit|yesno:'true,false,false' }}">
+        <div class="section-heading"><h2>Навыки</h2>{% if can_edit %}<button type="button" class="button button-small button-ghost add-skill-toggle">+ Добавить навык</button>{% endif %}</div>
+        <div class="skill-add-area" hidden><div class="autocomplete-wrap"><input type="text" class="skill-input" placeholder="Начните вводить навык" autocomplete="off" aria-label="Название навыка"><div class="autocomplete-results" hidden></div></div><button type="button" class="button button-small button-primary save-skill">Добавить</button><button type="button" class="button button-small button-ghost cancel-skill">Отмена</button></div>
+        <div class="tag-list skill-tags">{% for skill in profile.skills.all %}<span class="skill-tag" data-skill-id="{{ skill.pk }}">{{ skill.name }}{% if can_edit %}<button type="button" class="remove-skill" data-skill-id="{{ skill.pk }}" aria-label="Удалить {{ skill.name }}">×</button>{% endif %}</span>{% empty %}<span class="muted empty-skills">Навыки пока не добавлены</span>{% endfor %}</div>
+        <p class="form-error skill-error" hidden></p>
+      </section>
+      <section class="panel"><div class="section-heading"><h2>Проекты</h2>{% if is_owner %}<a class="text-link" href="{% url 'project-create' %}">Добавить проект +</a>{% endif %}</div><div class="project-mini-list">
+        {% for project in profile.owned_projects.all %}<a class="project-mini" href="{% url 'project-detail' project.pk %}"><span><strong>{{ project.name }}</strong><small>{{ project.created_at|date:"d.m.Y" }}</small></span><span class="status status-{{ project.status }}">{{ project.status_label }}</span></a>{% empty %}<p class="muted">Пользователь ещё не создал проекты.</p>{% endfor %}
+      </div></section>
+    </div>
+    <aside class="panel contacts-panel" id="contacts"><h2>Контакты</h2><dl class="contact-list"><div><dt>Email</dt><dd><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></dd></div>{% if profile.phone %}<div><dt>Телефон</dt><dd><a href="tel:{{ profile.phone }}">{{ profile.phone }}</a></dd></div>{% endif %}{% if profile.github_url %}<div><dt>GitHub</dt><dd><a href="{{ profile.github_url }}" target="_blank" rel="noopener">Профиль GitHub ↗</a></dd></div>{% endif %}</dl>{% if not profile.phone and not profile.github_url %}<p class="muted">Дополнительные контакты не указаны.</p>{% endif %}</aside>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/skills.js' %}" defer></script>{% endblock %}

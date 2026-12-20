@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Редактирование профиля{% endblock %}
+{% block content %}
+<div class="narrow-page">
+  <a class="back-link" href="{% url 'user-detail' profile.pk %}">← Назад к профилю</a>
+  <section class="page-heading"><div><p class="eyebrow">Ваша визитка</p><h1>Редактирование профиля</h1><p class="lead">Обновите личную информацию и контакты. Изменения сохраняются после нажатия кнопки.</p></div></section>
+  <form method="post" enctype="multipart/form-data" class="panel form-panel">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-field {% if field.errors %}has-error{% endif %}">{{ field.label_tag }}{{ field }}{% if field.help_text %}<div class="help-text">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>
+    {% endfor %}
+    <div class="form-actions"><button class="button button-primary" type="submit">Сохранить</button><a class="button button-ghost" href="{% url 'user-detail' profile.pk %}">Отмена</a></div>
+  </form>
+
+  <section class="panel skills-panel" data-skill-manager data-kind="user" data-owner-id="{{ profile.pk }}" data-add-url="{% url 'user-skill-add' profile.pk %}" data-search-url="{% url 'user-skills' %}" data-remove-url-base="{% url 'user-skill-remove' profile.pk 0 %}" data-can-manage="true" style="margin-top: 22px">
+    <div class="section-heading"><h2>Навыки</h2><button type="button" class="button button-small button-ghost add-skill-toggle">+ Добавить навык</button></div>
+    <div class="skill-add-area" hidden><div class="autocomplete-wrap"><input type="text" class="skill-input" placeholder="Начните вводить навык" autocomplete="off" aria-label="Название навыка"><div class="autocomplete-results" hidden></div></div><button type="button" class="button button-small button-primary save-skill">Добавить</button><button type="button" class="button button-small button-ghost cancel-skill">Отмена</button></div>
+    <div class="tag-list skill-tags">{% for skill in profile.skills.all %}<span class="skill-tag" data-skill-id="{{ skill.pk }}">{{ skill.name }}<button type="button" class="remove-skill" data-skill-id="{{ skill.pk }}" aria-label="Удалить {{ skill.name }}">×</button></span>{% empty %}<span class="muted empty-skills">Навыки пока не добавлены</span>{% endfor %}</div>
+    <p class="form-error skill-error" hidden></p>
+  </section>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/skills.js' %}" defer></script>{% endblock %}
