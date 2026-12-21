@@ -91,12 +91,12 @@ def project_detail(request, pk):
     is_owner = request.user.is_authenticated and (
         project.owner_id == request.user.pk or request.user.is_staff
     )
-    is_participant = request.user.is_authenticated and project.participants.filter(
-        pk=request.user.pk
-    ).exists()
-    is_favorited = request.user.is_authenticated and request.user.favorites.filter(
-        pk=project.pk
-    ).exists()
+    is_participant = (
+        request.user.is_authenticated and project.participants.filter(pk=request.user.pk).exists()
+    )
+    is_favorited = (
+        request.user.is_authenticated and request.user.favorites.filter(pk=project.pk).exists()
+    )
     return render(
         request,
         "projects/project-details.html",
@@ -131,9 +131,7 @@ def project_edit(request, pk):
     project = get_object_or_404(Project, pk=pk)
     if project.owner_id != request.user.pk and not request.user.is_staff:
         raise PermissionDenied
-    form = ProjectForm(
-        request.POST if request.method == "POST" else None, instance=project
-    )
+    form = ProjectForm(request.POST if request.method == "POST" else None, instance=project)
     if request.method == "POST" and form.is_valid():
         project = form.save()
         messages.success(request, "Изменения проекта сохранены.")
@@ -150,13 +148,9 @@ def project_edit(request, pk):
 def project_complete(request, pk):
     project = get_object_or_404(Project, pk=pk)
     if project.owner_id != request.user.pk and not request.user.is_staff:
-        return JsonResponse(
-            {"status": "error", "error": "permission_denied"}, status=403
-        )
+        return JsonResponse({"status": "error", "error": "permission_denied"}, status=403)
     if project.status != "open":
-        return JsonResponse(
-            {"status": "error", "error": "project_already_closed"}, status=400
-        )
+        return JsonResponse({"status": "error", "error": "project_already_closed"}, status=400)
     project.status = "closed"
     project.save(update_fields=["status"])
     return JsonResponse({"status": "ok", "project_status": "closed"})
@@ -198,9 +192,7 @@ def project_skill_autocomplete(request):
 def project_skill_add(request, pk):
     project = get_object_or_404(Project, pk=pk)
     if project.owner_id != request.user.pk and not request.user.is_staff:
-        return JsonResponse(
-            {"status": "error", "error": "permission_denied"}, status=403
-        )
+        return JsonResponse({"status": "error", "error": "permission_denied"}, status=403)
     data = _request_data(request)
     skill = None
     created = False
@@ -211,22 +203,16 @@ def project_skill_add(request, pk):
         try:
             skill = Skill.objects.get(pk=skill_id)
         except (Skill.DoesNotExist, TypeError, ValueError):
-            return JsonResponse(
-                {"status": "error", "error": "skill_not_found"}, status=404
-            )
+            return JsonResponse({"status": "error", "error": "skill_not_found"}, status=404)
     elif name:
         if len(name) > 124:
-            return JsonResponse(
-                {"status": "error", "error": "skill_name_too_long"}, status=400
-            )
+            return JsonResponse({"status": "error", "error": "skill_name_too_long"}, status=400)
         skill = Skill.objects.filter(name=name).first()
         if skill is None:
             skill = Skill.objects.create(name=name)
             created = True
     else:
-        return JsonResponse(
-            {"status": "error", "error": "skill_id_or_name_required"}, status=400
-        )
+        return JsonResponse({"status": "error", "error": "skill_id_or_name_required"}, status=400)
     added = not project.skills.filter(pk=skill.pk).exists()
     if added:
         project.skills.add(skill)
@@ -238,14 +224,10 @@ def project_skill_add(request, pk):
 def project_skill_remove(request, pk, skill_pk):
     project = get_object_or_404(Project, pk=pk)
     if project.owner_id != request.user.pk and not request.user.is_staff:
-        return JsonResponse(
-            {"status": "error", "error": "permission_denied"}, status=403
-        )
+        return JsonResponse({"status": "error", "error": "permission_denied"}, status=403)
     skill = get_object_or_404(Skill, pk=skill_pk)
     if not project.skills.filter(pk=skill.pk).exists():
-        return JsonResponse(
-            {"status": "error", "error": "skill_not_attached"}, status=400
-        )
+        return JsonResponse({"status": "error", "error": "skill_not_attached"}, status=400)
     project.skills.remove(skill)
     return JsonResponse({"status": "ok"})
 

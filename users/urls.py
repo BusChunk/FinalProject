@@ -2,7 +2,6 @@ from django.urls import path
 
 from . import views
 
-
 urlpatterns = [
     path("", views.user_list, name="users-index"),
     path("list/", views.user_list, name="user-list"),

@@ -10,33 +10,48 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('projects', '0001_initial'),
-        ('users', '0001_initial'),
+        ("projects", "0001_initial"),
+        ("users", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='project',
-            name='owner',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='owned_projects', to=settings.AUTH_USER_MODEL, verbose_name='Автор'),
+            model_name="project",
+            name="owner",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="owned_projects",
+                to=settings.AUTH_USER_MODEL,
+                verbose_name="Автор",
+            ),
         ),
         migrations.AddField(
-            model_name='project',
-            name='participants',
-            field=models.ManyToManyField(blank=True, related_name='participated_projects', to=settings.AUTH_USER_MODEL, verbose_name='Участники'),
+            model_name="project",
+            name="participants",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="participated_projects",
+                to=settings.AUTH_USER_MODEL,
+                verbose_name="Участники",
+            ),
         ),
         migrations.AddField(
-            model_name='project',
-            name='skills',
-            field=models.ManyToManyField(blank=True, related_name='projects', to='users.skill', verbose_name='Необходимые навыки'),
+            model_name="project",
+            name="skills",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="projects",
+                to="users.skill",
+                verbose_name="Необходимые навыки",
+            ),
         ),
         migrations.AddIndex(
-            model_name='project',
-            index=models.Index(fields=['-created_at'], name='project_created_idx'),
+            model_name="project",
+            index=models.Index(fields=["-created_at"], name="project_created_idx"),
         ),
         migrations.AddIndex(
-            model_name='project',
-            index=models.Index(fields=['status'], name='project_status_idx'),
+            model_name="project",
+            index=models.Index(fields=["status"], name="project_status_idx"),
         ),
     ]

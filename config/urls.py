@@ -58,6 +58,4 @@ if settings.DEBUG:
 else:
     # Small self-contained deployment option; production installations with
     # object storage can replace this route with their media provider.
-    urlpatterns += [
-        path("media/<path:path>", serve, {"document_root": settings.MEDIA_ROOT})
-    ]
+    urlpatterns += [path("media/<path:path>", serve, {"document_root": settings.MEDIA_ROOT})]

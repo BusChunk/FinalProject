@@ -4,9 +4,9 @@ import io
 import uuid
 
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+from django.core.files.base import ContentFile
 from django.db import models
 from django.db.models import Q
-from django.core.files.base import ContentFile
 
 from .managers import UserManager
 
@@ -50,9 +50,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         verbose_name="Избранные проекты",
     )
     # Variants 2 and 3 share one skill catalogue.
-    skills = models.ManyToManyField(
-        Skill, related_name="users", blank=True, verbose_name="Навыки"
-    )
+    skills = models.ManyToManyField(Skill, related_name="users", blank=True, verbose_name="Навыки")
 
     objects = UserManager()
 
@@ -100,9 +98,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         # Keep normalization and generated avatars persistent even when a
         # caller saves only one field (for example, a password update).
         if kwargs.get("update_fields") is not None:
-            kwargs["update_fields"] = list(
-                set(kwargs["update_fields"]).union(changed_fields)
-            )
+            kwargs["update_fields"] = list(set(kwargs["update_fields"]).union(changed_fields))
         super().save(*args, **kwargs)
 
     @staticmethod
@@ -170,7 +166,7 @@ class User(AbstractBaseUser, PermissionsMixin):
                 f'<rect width="256" height="256" fill="{background}"/>'
                 f'<text x="128" y="158" text-anchor="middle" font-size="112" '
                 f'font-family="Arial,sans-serif" fill="{foreground}">'
-                f'{html.escape(initial)}</text></svg>'
+                f"{html.escape(initial)}</text></svg>"
             )
             self.avatar.save(
                 f"avatar_{uuid.uuid4().hex}.svg",

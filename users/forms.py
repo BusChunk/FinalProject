@@ -4,6 +4,9 @@ from django.contrib.auth.password_validation import validate_password
 from .models import User
 from .validation import normalize_phone, validate_github_url, validate_phone
 
+EMAIL_EXISTS_ERROR = "Пользователь с таким email уже существует."
+PHONE_EXISTS_ERROR = "Этот номер телефона уже используется."
+
 
 class RegistrationForm(forms.Form):
     name = forms.CharField(label="Имя", max_length=124)
@@ -28,7 +31,7 @@ class RegistrationForm(forms.Form):
         if not email:
             raise forms.ValidationError("Это поле обязательно.")
         if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("Пользователь с таким email уже существует.")
+            raise forms.ValidationError(EMAIL_EXISTS_ERROR)
         return email
 
     def clean_password(self):
@@ -88,7 +91,7 @@ class ProfileEditForm(forms.ModelForm):
         if not email:
             return self.instance.email
         if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("Пользователь с таким email уже существует.")
+            raise forms.ValidationError(EMAIL_EXISTS_ERROR)
         return email
 
     def clean_phone(self):
@@ -99,7 +102,7 @@ class ProfileEditForm(forms.ModelForm):
                 pk=self.instance.pk
             )
             if duplicate.exists():
-                raise forms.ValidationError("Этот номер телефона уже используется.")
+                raise forms.ValidationError(PHONE_EXISTS_ERROR)
         return phone
 
     def clean_github_url(self):
