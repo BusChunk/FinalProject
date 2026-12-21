@@ -1,11 +1,11 @@
 import tempfile
 
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .forms import ProfileEditForm, RegistrationForm
 from .models import Skill, User
-
 
 TEST_MEDIA_ROOT = tempfile.mkdtemp(prefix="teamfinder-test-media-")
 
@@ -128,7 +128,7 @@ class UserViewTests(TestCase):
             surname="One",
         )
 
-    def test_registration_logs_user_in_and_redirects(self):
+    def test_registration_redirects_to_login_without_authenticating(self):
         response = self.client.post(
             reverse("user-register"),
             {
@@ -138,9 +138,9 @@ class UserViewTests(TestCase):
                 "password": "password123",
             },
         )
-        self.assertRedirects(response, reverse("project-list"))
+        self.assertRedirects(response, reverse("user-login"))
         self.assertTrue(User.objects.filter(email="new@example.com").exists())
-        self.assertEqual(int(self.client.session["_auth_user_id"]), User.objects.get(email="new@example.com").pk)
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_empty_registration_post_shows_required_errors(self):
         response = self.client.post(reverse("user-register"), {})
@@ -182,9 +182,13 @@ class UserViewTests(TestCase):
             email="other@example.com", password="password123", name="Other", surname="User"
         )
         self.client.force_login(other)
-        self.assertEqual(self.client.get(reverse("user-edit", args=[self.user.pk])).status_code, 403)
+        self.assertEqual(
+            self.client.get(reverse("user-edit", args=[self.user.pk])).status_code, 403
+        )
         self.client.force_login(self.user)
-        self.assertEqual(self.client.get(reverse("user-edit", args=[self.user.pk])).status_code, 200)
+        self.assertEqual(
+            self.client.get(reverse("user-edit", args=[self.user.pk])).status_code, 200
+        )
 
     def test_user_skill_add_remove_and_permissions(self):
         other = User.objects.create_user(
@@ -212,6 +216,20 @@ class UserViewTests(TestCase):
         self.assertEqual(response.json(), {"status": "ok"})
         self.assertTrue(Skill.objects.filter(pk=skill.pk).exists())
 
+    def test_user_list_paginates_twelve_profiles(self):
+        for index in range(12):
+            User.objects.create_user(
+                email=f"user{index}@example.com",
+                password="password123",
+                name=f"User{index}",
+                surname="Test",
+            )
+        response = self.client.get(reverse("user-list"))
+        self.assertEqual(len(response.context["participants"]), 12)
+        self.assertEqual(response.context["page_obj"].paginator.num_pages, 2)
+        response = self.client.get(reverse("user-list"), {"page": 2})
+        self.assertEqual(len(response.context["participants"]), 1)
+
     def test_skill_autocomplete_is_ordered_and_limited(self):
         for index in range(12):
             Skill.objects.create(name=f"Skill {index:02d}")
@@ -219,3 +237,23 @@ class UserViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.json()), 10)
         self.assertEqual(response.json()[0]["name"], "Skill 00")
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+class DemoDataTests(TestCase):
+    def test_seed_demo_creates_users_with_projects_and_is_idempotent(self):
+        call_command("seed_demo", verbosity=0)
+        demo_users = User.objects.filter(
+            email__in=[
+                "maria@example.com",
+                "ivan@example.com",
+                "anna@example.com",
+            ]
+        )
+        self.assertEqual(demo_users.count(), 3)
+        for user in demo_users:
+            self.assertGreaterEqual(user.owned_projects.count(), 1)
+
+        call_command("seed_demo", verbosity=0)
+        self.assertEqual(User.objects.count(), 3)
+        self.assertEqual(sum(user.owned_projects.count() for user in demo_users), 3)

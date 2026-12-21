@@ -1,20 +1,17 @@
 """Django settings for the TeamFinder project."""
-from pathlib import Path
+
 import os
 import sys
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get(
-    "SECRET_KEY", "django-insecure-teamfinder-local-development-key"
-)
+SECRET_KEY = os.environ.get("SECRET_KEY", "django-insecure-teamfinder-local-development-key")
 DEBUG = os.environ.get("DEBUG", "True").lower() in {"1", "true", "yes", "on"}
 ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("ALLOWED_HOSTS", "*").split(",")
-    if host.strip()
+    host.strip() for host in os.environ.get("ALLOWED_HOSTS", "*").split(",") if host.strip()
 ]
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
@@ -64,12 +61,14 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# SQLite is deliberately the zero-configuration development/test default.
-# Set DB_ENGINE=postgresql (as docker-compose does) for the required
-# PostgreSQL deployment. This keeps `manage.py test` self-contained.
-DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").lower()
-if "test" in sys.argv and not os.environ.get("DB_ENGINE"):
-    DB_ENGINE = "sqlite"
+# PostgreSQL is the application default. Test runners remain self-contained
+# by using SQLite unless DB_ENGINE is explicitly supplied by the caller.
+IS_TEST_RUN = "test" in sys.argv or Path(sys.argv[0]).name in {"pytest", "py.test"}
+DB_ENGINE = os.environ.get("DB_ENGINE")
+if DB_ENGINE is None:
+    DB_ENGINE = "sqlite" if IS_TEST_RUN else "postgresql"
+else:
+    DB_ENGINE = DB_ENGINE.lower()
 
 if DB_ENGINE in {"postgresql", "postgres", "postgresql_psycopg"}:
     DATABASES = {

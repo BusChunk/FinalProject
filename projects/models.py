@@ -17,9 +17,7 @@ class Project(models.Model):
     )
     created_at = models.DateTimeField("Дата создания", auto_now_add=True)
     github_url = models.URLField("Ссылка на GitHub", blank=True, default="")
-    status = models.CharField(
-        "Статус", max_length=6, choices=STATUS_CHOICES, default="open"
-    )
+    status = models.CharField("Статус", max_length=6, choices=STATUS_CHOICES, default="open")
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         related_name="participated_projects",
@@ -28,7 +26,10 @@ class Project(models.Model):
     )
     # Variant 3: required technologies for this project.
     skills = models.ManyToManyField(
-        Skill, related_name="projects", blank=True, verbose_name="Необходимые навыки"
+        Skill,
+        related_name="projects",
+        blank=True,
+        verbose_name="Необходимые навыки",
     )
 
     class Meta:
@@ -49,9 +50,8 @@ class Project(models.Model):
 
     @property
     def status_label(self):
-        return {"open": "Открыт", "closed": "Закрыт"}.get(
-            self.status, self.get_status_display()
-        )
+        labels = {"open": "Открыт", "closed": "Закрыт"}
+        return labels.get(self.status, self.get_status_display())
 
 
 # Re-exported for callers that keep all project-related models in this module.

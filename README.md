@@ -1,63 +1,89 @@
 # TeamFinder
 
-Django 5.2 backend for TeamFinder — a platform where specialists find teammates for pet projects. The repository contains a complete, reusable implementation of the base assignment and all three optional variants (favorites, user skills, and project skills), so no variant-specific backend work is missing.
+TeamFinder — Django 5.2 платформа для поиска единомышленников для pet-проектов. В проекте реализованы базовая функциональность и все три варианта задания: избранное с фильтрацией пользователей, навыки пользователей и необходимые навыки проектов.
 
-## Features
+## Возможности
 
-- Email-based registration, login/logout, custom `User` model and generated initial avatars.
-- Public project and participant catalogs with 12-item pagination and newest-first project ordering.
-- Project creation/editing, open/closed status, completion, participation, favorites and sharing links.
-- User profiles, profile editing, phone normalization/uniqueness, GitHub URL validation and password changes.
-- User and project skill tags, autocomplete (10 results), add/remove without page reloads.
-- Skill filters and the four authenticated variant-1 participant filters.
-- Owner/staff permissions, Django admin, CSRF-protected POST actions and JSON responses.
-- PostgreSQL deployment configuration plus a zero-configuration SQLite development/test mode.
+- Регистрация, вход по email, выход и смена пароля.
+- Кастомная модель `User`, генерация аватара по первой букве имени.
+- Карточки проектов, пагинация по 12 объектов, создание, редактирование и завершение проектов.
+- Присоединение к проектам, избранное и копирование ссылки на проект или профиль.
+- Публичные профили, редактирование контактов, телефонов и GitHub-ссылок.
+- Навыки пользователей и проектов, автодополнение, добавление и удаление без перезагрузки.
+- Фильтрация проектов и пользователей по навыкам, а также четыре фильтра из варианта 1.
+- Права гостя, автора и администратора, Django admin.
+- PostgreSQL, Docker Compose, постоянные volumes, WhiteNoise и автоматические тесты.
 
-## Quick start (SQLite for local development)
+После успешной регистрации пользователь перенаправляется на страницу входа. Для входа используются email и пароль.
+
+## Быстрый запуск с PostgreSQL и Docker Compose
+
+```bash
+cp .env_example .env
+# Замените SECRET_KEY и POSTGRES_PASSWORD в .env
+docker compose up --build
+```
+
+Откройте `http://localhost:8000/`. Compose поднимает PostgreSQL 16 и веб-приложение. При старте контейнера выполняются миграции; по умолчанию также создаётся демо-набор данных. База PostgreSQL и загруженные аватары хранятся в volumes `postgres_data` и `teamfinder_media`, поэтому сохраняются при перезапуске.
+
+Демо-доступ:
+
+```text
+Email: maria@example.com
+Password: password123
+```
+
+В демо-наборе три пользователя: Мария, Иван и Анна. У каждого есть хотя бы один проект. Для production-окружения без тестовых аккаунтов укажите:
+
+```bash
+SEED_DEMO=false
+```
+
+## Локальный запуск без Docker
+
+Требуется запущенный PostgreSQL. Замените параметры подключения под свою среду:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate       # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver 0.0.0.0:8000
-```
 
-Open <http://localhost:8000/>. The root redirects to the project catalog. SQLite is only a development convenience; use PostgreSQL for the submitted/deployed project as required by the assignment.
-
-### Demo data
-
-```bash
-python manage.py seed_demo
-```
-
-This idempotent command creates three users, one project per user, skills and favorites. Demo login: `maria@example.com` / `password123` (or pass another password with `--password`). It is intended only for local development.
-
-## PostgreSQL with Docker Compose
-
-```bash
-cp .env_example .env
-# Replace SECRET_KEY and POSTGRES_PASSWORD in .env
-docker compose up --build
-```
-
-The `db` service is PostgreSQL 16. The `web` service runs migrations and Gunicorn on `0.0.0.0:8000`; application data is stored in Docker volumes. To use an existing PostgreSQL server without Docker, set:
-
-```bash
 export DB_ENGINE=postgresql
 export POSTGRES_DB=teamfinder
 export POSTGRES_USER=teamfinder
 export POSTGRES_PASSWORD=your-password
 export POSTGRES_HOST=localhost
 export POSTGRES_PORT=5432
+
 python manage.py migrate
-python manage.py runserver
+python manage.py createsuperuser
+python manage.py seed_demo       # необязательно, для демо-данных
+python manage.py runserver 0.0.0.0:8000
 ```
 
-`DB_ENGINE=sqlite` explicitly selects the local database. The test suite automatically uses an in-memory SQLite database when no database engine is specified.
+PostgreSQL является основным режимом приложения. Для локальной разработки без PostgreSQL можно явно указать SQLite:
 
-## Tests and checks
+```bash
+export DB_ENGINE=sqlite
+python manage.py migrate
+python manage.py runserver 0.0.0.0:8000
+```
+
+SQLite не является production-конфигурацией из чек-листа; он используется только как локальный и тестовый fallback.
+
+## Демо-данные вручную
+
+```bash
+python manage.py seed_demo
+```
+
+Команда идемпотентна: повторный запуск не создаёт дубликаты. Можно передать другой пароль:
+
+```bash
+python manage.py seed_demo --password your-demo-password
+```
+
+## Проверки для ревьюера
 
 ```bash
 python manage.py test
@@ -65,40 +91,41 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 ```
 
-The tests cover authentication, forms and validation, permissions, project lifecycle, favorites, participation, skills, filters and pagination. Participants are shown newest first by default; use `?order=oldest` for ascending registration order.
+Если в окружении задан `DB_ENGINE=postgresql`, для автономного запуска тестов используйте:
 
-## Main routes
+```bash
+DB_ENGINE=sqlite python manage.py test
+```
 
-| Page / action | Route |
+Автоматические тесты покрывают регистрацию и вход, формы и валидацию, права доступа, проекты, избранное, участие, навыки, фильтры, пагинацию и демо-данные. Python-код отформатирован с ограничением длины строки 100 символов.
+
+## Основные маршруты
+
+| Страница или действие | Маршрут |
 | --- | --- |
-| Project catalog | `/projects/list/` (`/project/list/` is also supported) |
-| Project details | `/projects/<id>/` |
-| Create / edit project | `/projects/create-project/`, `/projects/<id>/edit/` |
-| Favorites | `/projects/favorites/` |
-| Participants | `/users/list/` |
-| User profile / edit | `/users/<id>/`, `/users/<id>/edit/` |
-| Register / login / logout | `/users/register/`, `/users/login/`, `/users/logout/` |
-| Change password | `/users/change-password/` |
-| Project skills | `/projects/skills/?q=...`, `/projects/<id>/skills/add/` |
-| User skills | `/users/skills/?q=...`, `/users/<id>/skills/add/` |
+| Каталог проектов | `/projects/list/` и `/project/list/` |
+| Детали проекта | `/projects/<id>/` |
+| Создание и редактирование | `/projects/create-project/`, `/projects/<id>/edit/` |
+| Избранное | `/projects/favorites/` |
+| Пользователи | `/users/list/` |
+| Профиль и редактирование | `/users/<id>/`, `/users/<id>/edit/` |
+| Регистрация, вход, выход | `/users/register/`, `/users/login/`, `/users/logout/` |
+| Смена пароля | `/users/change-password/` |
+| Навыки проекта | `/projects/skills/?q=...`, `/projects/<id>/skills/add/` |
+| Навыки пользователя | `/users/skills/?q=...`, `/users/<id>/skills/add/` |
 
-All state-changing browser actions use POST. The singular `/project/...` aliases are included because the original specification uses both spellings.
+Фильтр по навыку: `?skill=Python`. Фильтры варианта 1: `favorite_authors`, `participation_authors`, `project_fans`, `project_participants`.
 
-Skill filters use an exact tag name, for example `/projects/list/?skill=Python` or `/users/list/?skill=Django`. Variant-1 participant filters are `favorite_authors`, `participation_authors`, `project_fans`, and `project_participants` (for example `/users/list/?filter=project_fans`).
+## Структура проекта
 
-## Project structure
+- `config/` — настройки, корневые URL и ASGI/WSGI.
+- `users/` — пользователь, навыки, формы, представления, admin и тесты.
+- `projects/` — проекты, формы, представления, admin и тесты.
+- `templates/` — страницы, карточки и пагинация.
+- `static/` — CSS и JavaScript для AJAX-взаимодействий.
+- `docker/entrypoint.sh` — миграции, необязательный демо-сид и Gunicorn.
+- `users/management/commands/seed_demo.py` — повторяемый демо-набор.
 
-- `config/` — settings, root URLs and ASGI/WSGI entry points.
-- `users/` — custom user, skills, forms, views, admin and tests.
-- `projects/` — projects, forms, views, admin and tests.
-- `templates/` — page templates and reusable cards/pagination.
-- `static/` — CSS and vanilla JavaScript for AJAX interactions.
-- `users/management/commands/seed_demo.py` — repeatable demo data.
+## Production
 
-## Deployment notes
-
-Set a strong `SECRET_KEY`, disable `DEBUG`, configure `ALLOWED_HOSTS`, and use PostgreSQL in production. Uploaded avatars are stored under `MEDIA_ROOT`; static assets are collected into `STATIC_ROOT` and served by WhiteNoise. The Docker image runs `collectstatic` during build and migrations at container startup. For a larger production deployment, replace the simple media route with object storage or a dedicated media server.
-
-## Specification notes
-
-The supplied assignment contains a few contradictory path and workflow details. This implementation keeps both `/project/...` and `/projects/...` URL spellings available, uses `/projects/list/` for canonical links, and follows the detailed form recommendation for registration: a new user is logged in and redirected to the catalog. Participants are newest first by default, with `?order=oldest` available for ascending ID order. These choices keep the public pages consistent while preserving compatibility with the original routes.
+Установите сильный `SECRET_KEY`, отключите `DEBUG`, настройте `ALLOWED_HOSTS` и используйте PostgreSQL. Статика собирается в `STATIC_ROOT` и отдаётся через WhiteNoise. Загруженные аватары хранятся в `MEDIA_ROOT`; для большой production-нагрузки вместо простого media-маршрута используйте object storage или отдельный media-сервер.

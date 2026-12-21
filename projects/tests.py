@@ -7,7 +7,6 @@ from users.models import Skill, User
 
 from .models import Project
 
-
 TEST_MEDIA_ROOT = tempfile.mkdtemp(prefix="teamfinder-test-projects-media-")
 
 
@@ -46,7 +45,12 @@ class ProjectTestCase(TestCase):
         self.client.force_login(self.other)
         response = self.client.post(
             reverse("project-create"),
-            {"name": "New project", "description": "Description", "status": "open", "github_url": ""},
+            {
+                "name": "New project",
+                "description": "Description",
+                "status": "open",
+                "github_url": "",
+            },
         )
         project = Project.objects.get(name="New project")
         self.assertRedirects(response, reverse("project-detail", args=[project.pk]))
@@ -61,7 +65,9 @@ class ProjectTestCase(TestCase):
 
     def test_only_owner_or_staff_can_edit_project(self):
         self.client.force_login(self.other)
-        self.assertEqual(self.client.get(reverse("project-edit", args=[self.project.pk])).status_code, 403)
+        self.assertEqual(
+            self.client.get(reverse("project-edit", args=[self.project.pk])).status_code, 403
+        )
         self.client.force_login(self.owner)
         response = self.client.post(
             reverse("project-edit", args=[self.project.pk]),
@@ -80,7 +86,9 @@ class ProjectTestCase(TestCase):
         self.assertEqual(response.json(), {"status": "ok", "project_status": "closed"})
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, "closed")
-        self.assertEqual(self.client.post(reverse("project-complete", args=[self.project.pk])).status_code, 400)
+        self.assertEqual(
+            self.client.post(reverse("project-complete", args=[self.project.pk])).status_code, 400
+        )
 
     def test_favorite_toggle_and_private_favorites_page(self):
         self.client.force_login(self.other)
@@ -108,21 +116,29 @@ class ProjectTestCase(TestCase):
 
     def test_project_skill_add_duplicate_autocomplete_and_remove(self):
         self.client.force_login(self.owner)
-        response = self.client.post(reverse("project-skill-add", args=[self.project.pk]), {"name": "Python"})
+        response = self.client.post(
+            reverse("project-skill-add", args=[self.project.pk]), {"name": "Python"}
+        )
         skill = Skill.objects.get(name="Python")
         self.assertEqual(response.json(), {"skill_id": skill.pk, "created": True, "added": True})
-        response = self.client.post(reverse("project-skill-add", args=[self.project.pk]), {"name": "Python"})
+        response = self.client.post(
+            reverse("project-skill-add", args=[self.project.pk]), {"name": "Python"}
+        )
         self.assertEqual(response.json(), {"skill_id": skill.pk, "created": False, "added": False})
         response = self.client.get(reverse("project-skills"), {"q": "py"})
         self.assertEqual(response.json(), [{"id": skill.pk, "name": "Python"}])
-        response = self.client.post(reverse("project-skill-remove", args=[self.project.pk, skill.pk]))
+        response = self.client.post(
+            reverse("project-skill-remove", args=[self.project.pk, skill.pk])
+        )
         self.assertEqual(response.json(), {"status": "ok"})
         self.assertFalse(self.project.skills.filter(pk=skill.pk).exists())
         self.assertTrue(Skill.objects.filter(pk=skill.pk).exists())
 
     def test_project_skill_management_is_owner_only(self):
         self.client.force_login(self.other)
-        response = self.client.post(reverse("project-skill-add", args=[self.project.pk]), {"name": "Python"})
+        response = self.client.post(
+            reverse("project-skill-add", args=[self.project.pk]), {"name": "Python"}
+        )
         self.assertEqual(response.status_code, 403)
 
     def test_project_skill_filter_uses_exact_name(self):

@@ -19,9 +19,7 @@ def validate_phone(value):
         return ""
     # 8XXXXXXXXXX and +7XXXXXXXXXX are the two formats from the task.
     if not (len(value) == 12 and value.startswith("+7") and value[2:].isdigit()):
-        raise ValidationError(
-            "Введите телефон в формате 8XXXXXXXXXX или +7XXXXXXXXXX."
-        )
+        raise ValidationError("Введите телефон в формате 8XXXXXXXXXX или +7XXXXXXXXXX.")
     return value
 
 

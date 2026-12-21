@@ -11,11 +11,10 @@ from django.views.decorators.http import require_GET, require_POST
 from .forms import ChangePasswordForm, LoginForm, ProfileEditForm, RegistrationForm
 from .models import Skill, User
 
-
 USER_FILTERS = {
     "favorite_authors": "Авторы избранных проектов",
     "participation_authors": "Авторы проектов, в которых я участвую",
-    "project_fans": "Пользователи, которым нравятся мои проекты",
+    "project_fans": ("Пользователи, которым нравятся мои проекты"),
     "project_participants": "Участники моих проектов",
 }
 FILTER_ALIASES = {
@@ -68,10 +67,9 @@ def register(request):
         return redirect("project-list")
     form = RegistrationForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
-        user = form.save()
-        login(request, user)
-        messages.success(request, "Аккаунт успешно создан. Добро пожаловать!")
-        return redirect("project-list")
+        form.save()
+        messages.success(request, "Аккаунт создан. Теперь войдите в систему.")
+        return redirect("user-login")
     return render(request, "users/register.html", {"form": form})
 
 
@@ -113,9 +111,7 @@ def user_list(request):
     if request.user.is_authenticated and requested_filter in USER_FILTERS:
         active_filter = requested_filter
         if active_filter == "favorite_authors":
-            participants = participants.filter(
-                owned_projects__in=request.user.favorites.all()
-            )
+            participants = participants.filter(owned_projects__in=request.user.favorites.all())
         elif active_filter == "participation_authors":
             participants = participants.filter(
                 owned_projects__in=request.user.participated_projects.all()
@@ -144,9 +140,7 @@ def user_list(request):
 
 
 def user_detail(request, pk):
-    profile = get_object_or_404(
-        User.objects.prefetch_related("skills", "owned_projects"), pk=pk
-    )
+    profile = get_object_or_404(User.objects.prefetch_related("skills", "owned_projects"), pk=pk)
     return render(
         request,
         "users/user-details.html",
@@ -190,9 +184,7 @@ def change_password(request, pk=None):
         from django.core.exceptions import PermissionDenied
 
         raise PermissionDenied
-    form = ChangePasswordForm(
-        request.POST if request.method == "POST" else None, user=profile
-    )
+    form = ChangePasswordForm(request.POST if request.method == "POST" else None, user=profile)
     if request.method == "POST" and form.is_valid():
         form.save()
         if profile.pk == request.user.pk:
@@ -218,9 +210,7 @@ def user_skill_autocomplete(request):
 def user_skill_add(request, pk):
     profile = get_object_or_404(User, pk=pk)
     if profile.pk != request.user.pk and not request.user.is_staff:
-        return JsonResponse(
-            {"status": "error", "error": "permission_denied"}, status=403
-        )
+        return JsonResponse({"status": "error", "error": "permission_denied"}, status=403)
     data = _request_data(request)
     skill = None
     created = False
@@ -231,22 +221,16 @@ def user_skill_add(request, pk):
         try:
             skill = Skill.objects.get(pk=skill_id)
         except (Skill.DoesNotExist, TypeError, ValueError):
-            return JsonResponse(
-                {"status": "error", "error": "skill_not_found"}, status=404
-            )
+            return JsonResponse({"status": "error", "error": "skill_not_found"}, status=404)
     elif name:
         if len(name) > 124:
-            return JsonResponse(
-                {"status": "error", "error": "skill_name_too_long"}, status=400
-            )
+            return JsonResponse({"status": "error", "error": "skill_name_too_long"}, status=400)
         skill = Skill.objects.filter(name=name).first()
         if skill is None:
             skill = Skill.objects.create(name=name)
             created = True
     else:
-        return JsonResponse(
-            {"status": "error", "error": "skill_id_or_name_required"}, status=400
-        )
+        return JsonResponse({"status": "error", "error": "skill_id_or_name_required"}, status=400)
     added = not profile.skills.filter(pk=skill.pk).exists()
     if added:
         profile.skills.add(skill)
@@ -258,14 +242,10 @@ def user_skill_add(request, pk):
 def user_skill_remove(request, pk, skill_pk):
     profile = get_object_or_404(User, pk=pk)
     if profile.pk != request.user.pk and not request.user.is_staff:
-        return JsonResponse(
-            {"status": "error", "error": "permission_denied"}, status=403
-        )
+        return JsonResponse({"status": "error", "error": "permission_denied"}, status=403)
     skill = get_object_or_404(Skill, pk=skill_pk)
     if not profile.skills.filter(pk=skill.pk).exists():
-        return JsonResponse(
-            {"status": "error", "error": "skill_not_attached"}, status=400
-        )
+        return JsonResponse({"status": "error", "error": "skill_not_attached"}, status=400)
     profile.skills.remove(skill)
     return JsonResponse({"status": "ok"})
 
